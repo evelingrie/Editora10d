@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Editor10D">
+<meta name="theme-color" content="#0f0f0f">
+<title>Editor 10 Dias</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0f0f0f;
+  --surface: #181818;
+  --surface2: #222222;
+  --border: rgba(255,255,255,0.08);
+  --border2: rgba(255,255,255,0.15);
+  --accent: #E5FF4A;
+  --accent-dim: rgba(229,255,74,0.12);
+  --text: #f0f0f0;
+  --muted: #888;
+  --muted2: #555;
+  --red: #FF4A4A;
+  --amber: #FFB84A;
+  --green: #4AFFA0;
+  --font-display: 'Syne', sans-serif;
+  --font-mono: 'DM Mono', monospace;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--font-display); overscroll-behavior: none; }
+body { display: flex; flex-direction: column; overflow: hidden; }
+
+/* Header */
+.header {
+  padding: calc(var(--safe-top) + 16px) 20px 16px;
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 0.5px solid var(--border);
+  flex-shrink: 0;
+}
+.header-logo { display: flex; align-items: baseline; gap: 8px; }
+.header-logo span { font-size: 20px; font-weight: 800; letter-spacing: -0.5px; }
+.header-logo em { font-size: 11px; font-weight: 400; font-style: normal; color: var(--muted); font-family: var(--font-mono); background: var(--surface2); padding: 2px 8px; border-radius: 20px; }
+.add-fab {
+  width: 40px; height: 40px; border-radius: 50%;
+  background: var(--accent); border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; color: #0f0f0f; font-weight: 700;
+  transition: transform 0.15s, opacity 0.15s;
+}
+.add-fab:active { transform: scale(0.92); opacity: 0.8; }
+
+/* Stats bar */
+.stats-bar {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  padding: 14px 16px; gap: 8px; flex-shrink: 0;
+}
+.stat { text-align: center; }
+.stat-n { font-size: 22px; font-weight: 800; line-height: 1; }
+.stat-n.g { color: var(--green); }
+.stat-n.a { color: var(--amber); }
+.stat-n.r { color: var(--red); }
+.stat-l { font-size: 10px; color: var(--muted); font-family: var(--font-mono); margin-top: 3px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+/* Filter tabs */
+.filter-tabs {
+  display: flex; gap: 6px; padding: 0 16px 12px;
+  overflow-x: auto; flex-shrink: 0;
+  scrollbar-width: none;
+}
+.filter-tabs::-webkit-scrollbar { display: none; }
+.tab {
+  white-space: nowrap; font-size: 12px; font-family: var(--font-mono);
+  padding: 5px 12px; border-radius: 20px; border: 0.5px solid var(--border2);
+  background: transparent; color: var(--muted); cursor: pointer;
+  transition: all 0.15s; flex-shrink: 0;
+}
+.tab.active { background: var(--accent); color: #0f0f0f; border-color: var(--accent); font-weight: 500; }
+
+/* Scroll area */
+.scroll-area {
+  flex: 1; overflow-y: auto; padding: 0 16px;
+  padding-bottom: calc(var(--safe-bottom) + 16px);
+  -webkit-overflow-scrolling: touch;
+}
+.scroll-area::-webkit-scrollbar { display: none; }
+
+/* Project cards */
+.card {
+  background: var(--surface); border: 0.5px solid var(--border);
+  border-radius: 16px; padding: 16px; margin-bottom: 10px;
+  position: relative; overflow: hidden;
+  transition: border-color 0.2s;
+}
+.card::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+  width: 3px; border-radius: 3px 0 0 3px;
+}
+.card.ok::before { background: var(--green); }
+.card.warn::before { background: var(--amber); }
+.card.late::before { background: var(--red); }
+.card.done::before { background: var(--muted2); }
+
+.card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.card-name { font-size: 15px; font-weight: 700; line-height: 1.3; }
+.card-obs { font-size: 12px; color: var(--muted); margin-top: 3px; font-family: var(--font-mono); }
+.badge {
+  font-size: 10px; font-family: var(--font-mono); font-weight: 500;
+  padding: 3px 8px; border-radius: 20px; white-space: nowrap; flex-shrink: 0;
+}
+.badge.edicao { background: rgba(100,80,255,0.2); color: #a89fff; }
+.badge.captacao { background: rgba(74,180,255,0.2); color: #74ccff; }
+.badge.entregue { background: rgba(74,255,160,0.15); color: var(--green); }
+.badge.late { background: rgba(255,74,74,0.15); color: var(--red); }
+
+/* Timeline dots */
+.timeline { display: flex; gap: 3px; margin-bottom: 10px; }
+.tday { flex: 1; height: 5px; border-radius: 2px; background: var(--surface2); }
+.tday.filled.ok { background: var(--green); }
+.tday.filled.warn { background: var(--amber); }
+.tday.filled.late { background: var(--red); }
+.tday.filled.done { background: var(--muted2); }
+
+/* Progress */
+.prog-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.prog-track { flex: 1; height: 3px; background: var(--surface2); border-radius: 2px; overflow: hidden; }
+.prog-fill { height: 100%; border-radius: 2px; transition: width 0.4s; }
+.prog-fill.ok { background: var(--green); }
+.prog-fill.warn { background: var(--amber); }
+.prog-fill.late { background: var(--red); }
+.prog-fill.done { background: var(--muted2); }
+.prog-pct { font-size: 12px; font-family: var(--font-mono); color: var(--muted); min-width: 32px; text-align: right; }
+
+/* Card meta */
+.card-meta { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.meta { font-size: 11px; font-family: var(--font-mono); color: var(--muted); }
+.meta strong { color: var(--text); }
+
+/* Card actions */
+.card-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.btn-sm {
+  font-size: 12px; font-family: var(--font-mono);
+  padding: 6px 12px; border-radius: 8px;
+  border: 0.5px solid var(--border2); background: transparent;
+  color: var(--muted); cursor: pointer; transition: all 0.15s;
+}
+.btn-sm:active { background: var(--surface2); }
+.btn-sm.primary { border-color: var(--accent); color: var(--accent); }
+.btn-sm.danger { border-color: rgba(255,74,74,0.3); color: var(--red); margin-left: auto; }
+
+/* Etapa chip */
+.etapa-chip {
+  font-size: 10px; font-family: var(--font-mono);
+  background: var(--surface2); color: var(--muted);
+  padding: 2px 8px; border-radius: 20px; display: inline-block; margin-top: 4px;
+}
+
+/* Empty state */
+.empty { text-align: center; padding: 60px 20px; color: var(--muted); }
+.empty-icon { font-size: 48px; margin-bottom: 12px; }
+.empty-text { font-family: var(--font-mono); font-size: 13px; line-height: 1.6; }
+
+/* Modal */
+.modal-bg {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+  z-index: 100; display: flex; align-items: flex-end;
+  backdrop-filter: blur(4px);
+  opacity: 0; pointer-events: none; transition: opacity 0.25s;
+}
+.modal-bg.open { opacity: 1; pointer-events: all; }
+.modal-sheet {
+  width: 100%; background: var(--surface);
+  border-radius: 20px 20px 0 0;
+  padding: 20px 20px calc(var(--safe-bottom) + 24px);
+  transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.32,0.72,0,1);
+  max-height: 92vh; overflow-y: auto;
+}
+.modal-bg.open .modal-sheet { transform: translateY(0); }
+.modal-handle { width: 36px; height: 4px; background: var(--border2); border-radius: 2px; margin: 0 auto 20px; }
+.modal-title { font-size: 18px; font-weight: 700; margin-bottom: 20px; }
+.field { margin-bottom: 16px; }
+.field label { display: block; font-size: 12px; font-family: var(--font-mono); color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+.field input, .field select, .field textarea {
+  width: 100%; background: var(--surface2); border: 0.5px solid var(--border2);
+  border-radius: 10px; color: var(--text); font-family: var(--font-display);
+  font-size: 15px; padding: 12px 14px; outline: none;
+  -webkit-appearance: none; appearance: none;
+}
+.field select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23888' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; }
+.field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); }
+.field textarea { resize: none; min-height: 72px; }
+.modal-actions { display: flex; gap: 10px; margin-top: 8px; }
+.btn-full {
+  flex: 1; padding: 14px; border-radius: 12px; font-size: 15px;
+  font-family: var(--font-display); font-weight: 600; cursor: pointer;
+  border: none; transition: opacity 0.15s;
+}
+.btn-full:active { opacity: 0.8; }
+.btn-full.save { background: var(--accent); color: #0f0f0f; }
+.btn-full.cancel { background: var(--surface2); color: var(--muted); }
+
+/* Toast */
+.toast {
+  position: fixed; bottom: calc(var(--safe-bottom) + 20px); left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--surface); border: 0.5px solid var(--border2);
+  border-radius: 12px; padding: 10px 18px; font-size: 13px;
+  font-family: var(--font-mono); color: var(--text);
+  opacity: 0; transition: all 0.3s; pointer-events: none;
+  white-space: nowrap; z-index: 200;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* Urgency section divider */
+.section-head { font-size: 10px; font-family: var(--font-mono); color: var(--muted2); text-transform: uppercase; letter-spacing: 1px; margin: 16px 0 8px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-logo">
+    <span>Editor<span style="color:var(--accent)">10D</span></span>
+    <em>prazo 10 dias</em>
+  </div>
+  <button class="add-fab" onclick="openModal()" aria-label="Novo projeto">+</button>
+</div>
+
+<div class="stats-bar" id="stats-bar"></div>
+
+<div class="filter-tabs" id="filter-tabs">
+  <button class="tab active" data-f="todos" onclick="setFilter('todos',this)">Todos</button>
+  <button class="tab" data-f="urgente" onclick="setFilter('urgente',this)">🔴 Urgentes</button>
+  <button class="tab" data-f="hoje" onclick="setFilter('hoje',this)">Vence hoje</button>
+  <button class="tab" data-f="edicao" onclick="setFilter('edicao',this)">Edição</button>
+  <button class="tab" data-f="captacao" onclick="setFilter('captacao',this)">Captação</button>
+  <button class="tab" data-f="entregue" onclick="setFilter('entregue',this)">✓ Entregues</button>
+</div>
+
+<div class="scroll-area" id="scroll-area"></div>
+
+<!-- Modal -->
+<div class="modal-bg" id="modal" onclick="handleModalBgClick(event)">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="modal-title">Novo projeto</div>
+    <div class="field"><label>Nome do projeto</label><input type="text" id="f-name" placeholder="Ex: Wedding João & Ana" autocomplete="off"></div>
+    <div class="field"><label>Tipo</label>
+      <select id="f-tipo">
+        <option value="edicao">✂️ Edição — arquivo recebido</option>
+        <option value="captacao">🎥 Captação — evento realizado</option>
+      </select>
+    </div>
+    <div class="field"><label>Data de recebimento / captação</label><input type="date" id="f-data"></div>
+    <div class="field"><label>Etapa atual</label>
+      <select id="f-etapa">
+        <option value="backlog">⏳ Aguardando início</option>
+        <option value="corte">✂️ Corte bruto</option>
+        <option value="color">🎨 Colorização</option>
+        <option value="audio">🎵 Áudio / trilha</option>
+        <option value="revisao">🔍 Revisão final</option>
+        <option value="export">📦 Exportação</option>
+        <option value="entregue">✅ Entregue</option>
+      </select>
+    </div>
+    <div class="field"><label>Observações</label><textarea id="f-obs" placeholder="Estilo, referências, demandas..."></textarea></div>
+    <div class="modal-actions">
+      <button class="btn-full cancel" onclick="closeModal()">Cancelar</button>
+      <button class="btn-full save" onclick="saveProject()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const ETAPAS_ORDER = ['backlog','corte','color','audio','revisao','export','entregue'];
+const ETAPAS_PCT = { backlog:0, corte:15, color:35, audio:55, revisao:75, export:90, entregue:100 };
+const ETAPAS_LABEL = { backlog:'Aguardando início', corte:'Corte bruto', color:'Colorização', audio:'Áudio / trilha', revisao:'Revisão final', export:'Exportação', entregue:'Entregue ✓' };
+
+let projects = JSON.parse(localStorage.getItem('editor10d_v2') || '[]');
+let editId = null;
+let filter = 'todos';
+
+if (!projects.length) {
+  const d = (n) => { const x = new Date(); x.setDate(x.getDate()+n); return x.toISOString().split('T')[0]; };
+  projects = [
+    { id: 1, name: 'Wedding Maria & Pedro', tipo: 'captacao', data: d(-3), etapa: 'color', obs: 'Estilo cinematográfico' },
+    { id: 2, name: 'Corporativo TechCo', tipo: 'edicao', data: d(-9), etapa: 'audio', obs: 'Entrega urgente!' },
+    { id: 3, name: 'Book Fotográfico Ana', tipo: 'edicao', data: d(-1), etapa: 'backlog', obs: '' },
+    { id: 4, name: 'Evento Fest XP', tipo: 'captacao', data: d(-11), etapa: 'entregue', obs: '' },
+  ];
+  save();
+}
+
+function save() { localStorage.setItem('editor10d_v2', JSON.stringify(projects)); }
+
+function dias(data) {
+  const d = new Date(data + 'T12:00:00');
+  const h = new Date(); h.setHours(12,0,0,0);
+  return Math.floor((h - d) / 86400000);
+}
+
+function urgStatus(p) {
+  if (p.etapa === 'entregue') return 'done';
+  const d = dias(p.data);
+  if (d >= 10) return 'late';
+  if (d >= 7) return 'warn';
+  return 'ok';
+}
+
+function prazoDate(data) {
+  const d = new Date(data + 'T12:00:00');
+  d.setDate(d.getDate() + 10);
+  return d;
+}
+
+function renderStats() {
+  const total = projects.length;
+  const ativos = projects.filter(p => p.etapa !== 'entregue').length;
+  const entregues = projects.filter(p => p.etapa === 'entregue').length;
+  const urgentes = projects.filter(p => urgStatus(p) === 'late').length;
+  document.getElementById('stats-bar').innerHTML = `
+    <div class="stat"><div class="stat-n">${total}</div><div class="stat-l">total</div></div>
+    <div class="stat"><div class="stat-n">${ativos}</div><div class="stat-l">ativos</div></div>
+    <div class="stat"><div class="stat-n g">${entregues}</div><div class="stat-l">entregues</div></div>
+    <div class="stat"><div class="stat-n ${urgentes > 0 ? 'r' : 'g'}">${urgentes}</div><div class="stat-l">atrasados</div></div>
+  `;
+}
+
+function renderList() {
+  const area = document.getElementById('scroll-area');
+  const today = new Date(); today.setHours(12,0,0,0);
+
+  let list = [...projects];
+  if (filter === 'urgente') list = list.filter(p => urgStatus(p) === 'late' || urgStatus(p) === 'warn');
+  else if (filter === 'hoje') list = list.filter(p => {
+    if (p.etapa === 'entregue') return false;
+    const pd = prazoDate(p.data);
+    return pd.toDateString() === today.toDateString() || dias(p.data) >= 10;
+  });
+  else if (filter === 'edicao') list = list.filter(p => p.tipo === 'edicao');
+  else if (filter === 'captacao') list = list.filter(p => p.tipo === 'captacao');
+  else if (filter === 'entregue') list = list.filter(p => p.etapa === 'entregue');
+
+  list.sort((a, b) => {
+    const o = { late:0, warn:1, ok:2, done:3 };
+    return o[urgStatus(a)] - o[urgStatus(b)];
+  });
+
+  if (!list.length) {
+    area.innerHTML = `<div class="empty"><div class="empty-icon">🎬</div><div class="empty-text">Nenhum projeto aqui.<br>Toque em + para adicionar.</div></div>`;
+    return;
+  }
+
+  area.innerHTML = list.map(p => {
+    const d = dias(p.data);
+    const urg = urgStatus(p);
+    const pct = ETAPAS_PCT[p.etapa];
+    const restantes = Math.max(0, 10 - d);
+    const prazoStr = prazoDate(p.data).toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit'});
+
+    const tl = Array.from({length:10}, (_,i) => {
+      let cls = 'tday';
+      if (urg === 'done') cls += i < (ETAPAS_ORDER.indexOf(p.etapa)/6*10) ? ' filled done' : '';
+      else if (i < d) cls += ` filled ${urg}`;
+      return `<div class="${cls}"></div>`;
+    }).join('');
+
+    const badgeCls = p.etapa === 'entregue' ? 'entregue' : urg === 'late' ? 'late' : p.tipo;
+    const badgeTxt = p.etapa === 'entregue' ? '✓ Entregue' : urg === 'late' ? '⚠ Atrasado' : p.tipo === 'edicao' ? 'Edição' : 'Captação';
+
+    const nextIdx = ETAPAS_ORDER.indexOf(p.etapa) + 1;
+    const canAdvance = p.etapa !== 'entregue' && nextIdx < ETAPAS_ORDER.length;
+
+    return `<div class="card ${urg}">
+      <div class="card-header">
+        <div>
+          <div class="card-name">${p.name}</div>
+          ${p.obs ? `<div class="card-obs">${p.obs}</div>` : ''}
+          <span class="etapa-chip">${ETAPAS_LABEL[p.etapa]}</span>
+        </div>
+        <span class="badge ${badgeCls}">${badgeTxt}</span>
+      </div>
+      <div class="timeline">${tl}</div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+        <span style="font-size:10px;font-family:var(--font-mono);color:var(--muted2)">dia 1</span>
+        <span style="font-size:10px;font-family:var(--font-mono);color:var(--muted2)">prazo ${prazoStr}</span>
+      </div>
+      <div class="prog-row">
+        <div class="prog-track"><div class="prog-fill ${urg}" style="width:${pct}%"></div></div>
+        <span class="prog-pct">${pct}%</span>
+      </div>
+      <div class="card-meta">
+        <span class="meta">📅 <strong>${d}</strong> dia${d!==1?'s':''} passados</span>
+        ${p.etapa !== 'entregue' ? `<span class="meta">⏱ <strong>${restantes}</strong> restante${restantes!==1?'s':''}</span>` : ''}
+      </div>
+      <div class="card-actions">
+        ${canAdvance ? `<button class="btn-sm primary" onclick="avancar(${p.id})">→ Avançar</button>` : ''}
+        <button class="btn-sm" onclick="editar(${p.id})">Editar</button>
+        <button class="btn-sm danger" onclick="excluir(${p.id})">Excluir</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function render() { renderStats(); renderList(); }
+
+function setFilter(f, btn) {
+  filter = f;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  renderList();
+}
+
+function avancar(id) {
+  const p = projects.find(x => x.id === id);
+  const i = ETAPAS_ORDER.indexOf(p.etapa);
+  if (i < ETAPAS_ORDER.length - 1) {
+    p.etapa = ETAPAS_ORDER[i + 1];
+    save(); render();
+    showToast(p.etapa === 'entregue' ? '✅ Projeto entregue!' : `→ ${ETAPAS_LABEL[p.etapa]}`);
+  }
+}
+
+function excluir(id) {
+  if (confirm('Remover este projeto?')) {
+    projects = projects.filter(x => x.id !== id);
+    save(); render(); showToast('Projeto removido');
+  }
+}
+
+function editar(id) {
+  const p = projects.find(x => x.id === id);
+  editId = id;
+  document.getElementById('modal-title').textContent = 'Editar projeto';
+  document.getElementById('f-name').value = p.name;
+  document.getElementById('f-tipo').value = p.tipo;
+  document.getElementById('f-data').value = p.data;
+  document.getElementById('f-etapa').value = p.etapa;
+  document.getElementById('f-obs').value = p.obs || '';
+  openModal();
+}
+
+function openModal() {
+  if (!editId) {
+    document.getElementById('modal-title').textContent = 'Novo projeto';
+    document.getElementById('f-name').value = '';
+    document.getElementById('f-tipo').value = 'edicao';
+    document.getElementById('f-data').value = new Date().toISOString().split('T')[0];
+    document.getElementById('f-etapa').value = 'backlog';
+    document.getElementById('f-obs').value = '';
+  }
+  document.getElementById('modal').classList.add('open');
+  setTimeout(() => document.getElementById('f-name').focus(), 350);
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+  setTimeout(() => { editId = null; }, 300);
+}
+
+function handleModalBgClick(e) {
+  if (e.target === document.getElementById('modal')) closeModal();
+}
+
+function saveProject() {
+  const name = document.getElementById('f-name').value.trim();
+  if (!name) { showToast('⚠ Informe o nome'); return; }
+  const proj = {
+    id: editId || Date.now(),
+    name,
+    tipo: document.getElementById('f-tipo').value,
+    data: document.getElementById('f-data').value,
+    etapa: document.getElementById('f-etapa').value,
+    obs: document.getElementById('f-obs').value.trim(),
+  };
+  if (editId) { const i = projects.findIndex(x => x.id === editId); projects[i] = proj; }
+  else projects.unshift(proj);
+  save(); closeModal(); render();
+  showToast(editId ? '✓ Projeto atualizado' : '✓ Projeto adicionado');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// Register service worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+render();
+</script>
+</body>
+</html>
